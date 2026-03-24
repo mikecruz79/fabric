@@ -1,4 +1,3 @@
-import { derived, get, writable } from "svelte/store";
 import { browser } from "$app/environment";
 import type {
 	ChatState,
@@ -6,8 +5,11 @@ import type {
 	StreamResponse,
 } from "$lib/interfaces/chat-interface";
 import { ChatError, ChatService } from "$lib/services/ChatService";
+import { currentSession } from "$lib/store/current-session-store";
 import { languageStore } from "$lib/store/language-store";
 import { selectedPatternName } from "$lib/store/pattern-store";
+import { derived, get, writable } from "svelte/store";
+export { currentSession };
 
 // Initialize chat service
 const chatService = new ChatService();
@@ -24,7 +26,6 @@ const initialMessages = browser
 export const messageStore = writable<Message[]>(initialMessages);
 export const streamingStore = writable<boolean>(false);
 export const errorStore = writable<string | null>(null);
-export const currentSession = writable<string | null>(null);
 
 // Subscribe to messageStore changes to persist messages (only in browser)
 if (browser) {
@@ -57,10 +58,11 @@ function handleError(error: Error | string) {
 }
 
 export const setSession = (sessionName: string | null) => {
-	currentSession.set(sessionName);
-	if (!sessionName) {
+	const previousSession = get(currentSession);
+	if (previousSession !== sessionName) {
 		clearMessages();
 	}
+	currentSession.set(sessionName);
 };
 
 export const clearMessages = () => {

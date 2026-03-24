@@ -1,6 +1,6 @@
 export type MessageRole = 'system' | 'user' | 'assistant';
 export type ResponseFormat = 'markdown' | 'mermaid' | 'plain' | 'loading';
-export type ResponseType = 'content' | 'error' | 'complete';
+export type ResponseType = 'content' | 'error' | 'complete' | 'usage';
 
 export interface ChatPrompt {
   userInput: string;
@@ -40,10 +40,17 @@ export interface ChatState {
   isStreaming: boolean;
 }
 
+export interface UsageMetadata {
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+}
+
 export interface StreamResponse {
   type: ResponseType;
-  format: ResponseFormat;
-  content: string;
+  format?: ResponseFormat;
+  content?: string;
+  usage?: UsageMetadata;
 }
 
 export interface ChatError {

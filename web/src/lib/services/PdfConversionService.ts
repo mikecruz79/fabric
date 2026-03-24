@@ -1,6 +1,3 @@
-import { createPipeline, transformers } from "pdf-to-markdown-core/lib/src";
-import { PARSE_SCHEMA } from "pdf-to-markdown-core/lib/src/PdfParser";
-
 // pdfjs-dist v5+ requires browser APIs at import time, so we use dynamic imports
 let pdfjs: typeof import("pdfjs-dist") | null = null;
 
@@ -24,6 +21,10 @@ export class PdfConversionService {
 		});
 
 		const pdfjsLib = await this.ensureInitialized();
+
+		// Dynamic imports to avoid SSR pre-transform failures when package is not installed
+		const { createPipeline, transformers } = await import("pdf-to-markdown-core/lib/src");
+		const { PARSE_SCHEMA } = await import("pdf-to-markdown-core/lib/src/PdfParser");
 
 		const buffer = await file.arrayBuffer();
 		console.log("Buffer created:", buffer.byteLength);

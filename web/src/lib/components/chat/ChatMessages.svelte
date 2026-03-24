@@ -1,17 +1,16 @@
 <script lang="ts">
-  import { chatState, errorStore, streamingStore } from '$lib/store/chat-store';
-  import { afterUpdate, onMount } from 'svelte';
-  import { toastStore } from '$lib/store/toast-store';
-  import { marked } from 'marked';
-  import SessionManager from './SessionManager.svelte';
-  import { fade, slide } from 'svelte/transition';
-  import { ArrowDown } from 'lucide-svelte';
-  import Modal from '$lib/components/ui/modal/Modal.svelte';
   import PatternList from '$lib/components/patterns/PatternList.svelte';
+  import Modal from '$lib/components/ui/modal/Modal.svelte';
   import type { Message } from '$lib/interfaces/chat-interface';
-  import { get } from 'svelte/store';
-  import { selectedPatternName } from '$lib/store/pattern-store';
   import { ChatService } from '$lib/services/ChatService';
+  import { chatState, errorStore, streamingStore } from '$lib/store/chat-store';
+  import { selectedPatternName } from '$lib/store/pattern-store';
+  import { ArrowDown } from 'lucide-svelte';
+  import { marked } from 'marked';
+  import { onMount } from 'svelte';
+  import { get } from 'svelte/store';
+  import { fade, slide } from 'svelte/transition';
+  import SessionManager from './SessionManager.svelte';
 
 
   let showPatternModal = false;
@@ -99,10 +98,10 @@ function renderContent(message: Message): string {
 
 
 
-  
+
 </script>
 
-<div class="bg-primary-800/30 rounded-lg flex flex-col h-full shadow-lg">
+<div class="bg-primary-800/30 rounded-lg flex flex-col h-full min-h-0 shadow-lg">
   <div class="flex justify-between items-center p-3 flex-none border-b border-white/5">
     <div>
       <span class="text-xs text-white/70 font-medium">Chat History</span>
@@ -125,19 +124,19 @@ function renderContent(message: Message): string {
     </div>
   {/if}
 
-  <div 
-    class="messages-container p-3 flex-1 overflow-y-auto max-h-dvh relative" 
+  <div
+    class="messages-container p-3 flex-1 min-h-0 overflow-y-auto relative"
     bind:this={messagesContainer}
   >
     <div class="messages-content flex flex-col gap-3">
       {#each $chatState.messages as message}
-        <div 
+        <div
           class="message-item {message.role === 'system' ? 'w-full bg-blue-900/20' : message.role === 'assistant' ? 'bg-primary/5 rounded-lg p-3' : 'ml-auto'}"
           transition:fade
-          class:loading-message={message.format === 'loading'}       
+          class:loading-message={message.format === 'loading'}
         >
 
-        
+
           <div class="message-header flex items-center gap-2 mb-1 {message.role === 'assistant' || message.role === 'system' ? '' : 'justify-end'}">
             <span class="text-xs text-muted-foreground rounded-lg p-1 variant-glass-secondary font-bold uppercase">
               {#if message.role === 'system'}

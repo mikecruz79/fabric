@@ -1,20 +1,19 @@
 <script lang="ts">
-  import ChatInput from "./ChatInput.svelte";
-  import ChatMessages from "./ChatMessages.svelte";
-  import ModelConfig from "./ModelConfig.svelte";
-  import DropdownGroup from "./DropdownGroup.svelte";
-  import NoteDrawer from "$lib/components/ui/noteDrawer/NoteDrawer.svelte";
   import { Button } from "$lib/components/ui/button";
+  import { Checkbox } from "$lib/components/ui/checkbox";
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
-  import { Checkbox } from "$lib/components/ui/checkbox";
-  import Tooltip from "$lib/components/ui/tooltip/Tooltip.svelte";
+  import NoteDrawer from "$lib/components/ui/noteDrawer/NoteDrawer.svelte";
   import { Textarea } from "$lib/components/ui/textarea";
-  import { obsidianSettings } from "$lib/store/obsidian-store";
+  import Tooltip from "$lib/components/ui/tooltip/Tooltip.svelte";
   import { featureFlags } from "$lib/config/features";
+  import { obsidianSettings } from "$lib/store/obsidian-store";
+  import { systemPrompt } from "$lib/store/pattern-store";
   import { getDrawerStore } from '@skeletonlabs/skeleton';
-  import { systemPrompt, selectedPatternName } from "$lib/store/pattern-store";
   import { onMount } from "svelte";
+  import ChatInput from "./ChatInput.svelte";
+  import ChatMessages from "./ChatMessages.svelte";
+  import DropdownGroup from "./DropdownGroup.svelte";
 
   const drawerStore = getDrawerStore();
   function openDrawer() {
@@ -25,7 +24,7 @@
   let leftColumnWidth = 50;
   let rightColumnWidth = 50;
   let isDragging = false;
-  
+
   // Message input height state (percentage values)
   const DEFAULT_INPUT_HEIGHT = 30; // Default percentage of the left column
   const MAX_INPUT_HEIGHT = DEFAULT_INPUT_HEIGHT * 2; // Maximum 200% of default height
@@ -35,17 +34,17 @@
   let isVerticalDragging = false;
   let initialMouseY = 0; // Track initial mouse position
   let initialInputHeight = 0; // Track initial input height
-  
+
   // Handle horizontal resize functionality
   function startResize(e: MouseEvent | KeyboardEvent) {
     isDragging = true;
     e.preventDefault();
-    
+
     // Add event listeners for drag and release
     window.addEventListener('mousemove', handleResize);
     window.addEventListener('mouseup', stopResize);
   }
-  
+
   // Handle keyboard events for accessibility
   function handleKeyDown(e: KeyboardEvent) {
     // Only respond to Enter or Space key
@@ -53,90 +52,90 @@
       startResize(e);
     }
   }
-  
+
   function handleResize(e: MouseEvent) {
     if (!isDragging) return;
-    
+
     // Get container dimensions
     const container = document.querySelector('.chat-container');
     if (!container) return;
-    
+
     const containerRect = container.getBoundingClientRect();
     const containerWidth = containerRect.width;
-    
+
     // Calculate percentage based on mouse position
     const percentage = ((e.clientX - containerRect.left) / containerWidth) * 100;
-    
+
     // Apply constraints (left: 40-80%, right: 20-60%)
     leftColumnWidth = Math.min(Math.max(percentage, 40), 80);
     rightColumnWidth = 100 - leftColumnWidth;
   }
-  
+
   // Handle vertical resize functionality
   function startVerticalResize(e: MouseEvent | KeyboardEvent) {
     isVerticalDragging = true;
     e.preventDefault();
-    
+
     // Store initial mouse position and input height
     if (e instanceof MouseEvent) {
       initialMouseY = e.clientY;
       initialInputHeight = messageInputHeight;
     }
-    
+
     // Add event listeners for drag and release
     window.addEventListener('mousemove', handleVerticalResize);
     window.addEventListener('mouseup', stopVerticalResize);
   }
-  
+
   function handleVerticalKeyDown(e: KeyboardEvent) {
     // Only respond to Enter or Space key
     if (e.key === 'Enter' || e.key === ' ') {
       startVerticalResize(e);
     }
   }
-  
+
   function handleVerticalResize(e: MouseEvent) {
     if (!isVerticalDragging) return;
-    
+
     // Get container dimensions
     const leftColumn = document.querySelector('.left-column');
     if (!leftColumn) return;
-    
+
     // Get system instructions element to check its actual height
     const sysInstructions = leftColumn.querySelector('.system-instructions');
     if (!sysInstructions) return;
-    
+
     const columnRect = leftColumn.getBoundingClientRect();
     const columnHeight = columnRect.height;
-    
+
     // Calculate height change based on mouse movement
     const mouseDelta = e.clientY - initialMouseY;
     const deltaPercentage = (mouseDelta / columnHeight) * 100;
     const newHeight = initialInputHeight + deltaPercentage;
-    
+
     // Apply constraints to ensure system instructions remain visible
     const minHeight = DEFAULT_INPUT_HEIGHT * 0.25; // 25% of default
     const maxHeight = Math.min(MAX_INPUT_HEIGHT, 100 - MIN_SYSTEM_INSTRUCTIONS_HEIGHT); // Max 200% of default or ensure system instructions are visible
-    
+
     // Calculate new heights
     const constrainedHeight = Math.min(Math.max(newHeight, minHeight), maxHeight);
     const newSysInstructionsHeight = 100 - constrainedHeight;
-    
+
     // Additional safety check - don't allow resize if it would make system instructions too small
     const sysInstructionsPixelHeight = (columnHeight * newSysInstructionsHeight) / 100;
     if (sysInstructionsPixelHeight < 100) return; // Don't resize if it would be less than 100px
-    
+
     // Apply the new heights
     messageInputHeight = constrainedHeight;
     systemInstructionsHeight = newSysInstructionsHeight;
   }
-  
+
   function stopVerticalResize() {
     isVerticalDragging = false;
     window.removeEventListener('mousemove', handleVerticalResize);
     window.removeEventListener('mouseup', stopVerticalResize);
   }
-  
+
   function stopResize() {
     isDragging = false;
     window.removeEventListener('mousemove', handleResize);
@@ -156,9 +155,9 @@
   $: showObsidian = $featureFlags.enableObsidianIntegration;
 </script>
 
-<div class="chat-container flex gap-0 p-2 w-full h-screen">
+<div class="chat-container flex gap-0 p-2 w-full h-full min-h-0">
   <!-- Left Column -->
-  <aside class="flex flex-col gap-2 pr-2 left-column" style="width: {leftColumnWidth}%">
+  <aside class="flex flex-col gap-2 pr-2 left-column min-h-0" style="width: {leftColumnWidth}%">
     <!-- Dropdowns Group with Model Config -->
     <div class="bg-background/5 p-2 rounded-lg">
       <div class="rounded-lg bg-background/10">
@@ -172,8 +171,8 @@
     </div>
 
     <!-- Vertical Resize Handle -->
-    <button 
-      class="vertical-resize-handle" 
+    <button
+      class="vertical-resize-handle"
       on:mousedown={startVerticalResize}
       on:keydown={handleVerticalKeyDown}
       type="button"
@@ -194,8 +193,8 @@
   </aside>
 
   <!-- Resize Handle -->
-  <button 
-    class="resize-handle" 
+  <button
+    class="resize-handle"
     on:mousedown={startResize}
     on:keydown={handleKeyDown}
     type="button"
@@ -203,7 +202,7 @@
   ></button>
 
   <!-- Right Column -->
-  <div class="flex flex-col gap-2" style="width: {rightColumnWidth}%">
+  <div class="flex flex-col gap-2 min-h-0" style="width: {rightColumnWidth}%">
     <!-- Header with Obsidian Settings -->
     <div class="flex items-center justify-between px-2 py-1">
       <div class="flex items-center gap-2">
@@ -238,9 +237,8 @@
     <!-- Chat Area -->
     <div class="flex-1 flex flex-col min-h-0">
       <!-- Chat History -->
-      <div class="flex-1 min-h-0 bg-background/5 rounded-lg overflow-y-scroll scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent hover:scrollbar-thumb-white/20">
+      <div class="flex-1 min-h-0 bg-background/5 rounded-lg overflow-hidden">
         <ChatMessages />
-        <div class="h-32"></div> <!-- Spacer div to ensure scrolling works properly -->
       </div>
     </div>
   </div>

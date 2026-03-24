@@ -153,6 +153,7 @@ web/.output
 web/.vercel
 web/.svelte-kit
 web/build
+docs/docs-fluxo-de-trabalho
 
 # OS
 web/.DS_Store

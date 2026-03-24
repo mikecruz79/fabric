@@ -1,4 +1,3 @@
-import { get } from "svelte/store";
 import type {
 	ChatPrompt,
 	ChatRequest,
@@ -6,6 +5,7 @@ import type {
 	StreamResponse,
 } from "$lib/interfaces/chat-interface";
 import { chatConfig } from "$lib/store/chat-config";
+import { currentSession } from "$lib/store/current-session-store";
 import { languageStore } from "$lib/store/language-store";
 import { modelConfig } from "$lib/store/model-store";
 import {
@@ -14,16 +14,7 @@ import {
 	systemPrompt,
 } from "$lib/store/pattern-store";
 import { selectedStrategy } from "$lib/store/strategy-store";
-import { currentSession } from "$lib/store/chat-store";
-
-class LanguageValidator {
-	constructor(private targetLanguage: string) {}
-
-	enforceLanguage(content: string): string {
-		if (this.targetLanguage === "en") return content;
-		return `[Language: ${this.targetLanguage}]\n${content}`;
-	}
-}
+import { get } from "svelte/store";
 
 export class ChatError extends Error implements IChatError {
 	constructor(
@@ -37,11 +28,7 @@ export class ChatError extends Error implements IChatError {
 }
 
 export class ChatService {
-	private validator: LanguageValidator;
-
-	constructor() {
-		this.validator = new LanguageValidator(get(languageStore));
-	}
+	constructor() { }
 
 	private async fetchStream(
 		request: ChatRequest,
@@ -111,13 +98,12 @@ export class ChatService {
 		reader: ReadableStreamDefaultReader<Uint8Array>,
 	): ReadableStream<StreamResponse> {
 		let buffer = "";
-		const language = get(languageStore);
-		const validator = new LanguageValidator(language);
 
 		const processResponse = (response: StreamResponse) => {
 			const pattern = get(selectedPatternName);
+			const content = typeof response.content === "string" ? response.content : "";
 
-			if (pattern) {
+			if (pattern && response.type === "content") {
 				// Do NOT call cleanPatternOutput here - it runs on each streaming token
 				// and .trim() strips leading spaces that serve as word separators.
 				// Cleaning should be done on the final accumulated content at display time.
@@ -130,13 +116,9 @@ export class ChatService {
 					"sequenceDiagram",
 					"classDiagram",
 					"stateDiagram",
-				].some((starter) => response.content.trim().startsWith(starter));
+				].some((starter) => content.trim().startsWith(starter));
 
 				response.format = isMermaid ? "mermaid" : "markdown";
-			}
-
-			if (response.type === "content") {
-				response.content = validator.enforceLanguage(response.content);
 			}
 
 			return response;
@@ -213,7 +195,7 @@ export class ChatService {
 			language !== "en"
 				? `You MUST respond in ${language} language. All output must be in ${language}. `
 				: // ? `You MUST respond in ${language} language. ALL output, including section headers, titles, and formatting, MUST be translated into ${language}.  It is CRITICAL that you translate ALL headers, such as SUMMARY, IDEAS, QUOTES, TAKEAWAYS, MAIN POINTS, etc., into ${language}. Maintain markdown formatting in the response. Do not output any English headers.`
-					"";
+				"";
 
 		const finalSystemPrompt =
 			languageInstruction + (systemPromptText ?? get(systemPrompt));
@@ -284,10 +266,10 @@ export class ChatService {
 				if (done) break;
 
 				if (value.type === "error") {
-					throw new ChatError(value.content, "STREAM_CONTENT_ERROR");
+					throw new ChatError(value.content ?? "Stream content error", "STREAM_CONTENT_ERROR");
 				}
 
-				if (value.type === "content") {
+				if (value.type === "content" && typeof value.content === "string") {
 					onContent(value.content, value);
 				}
 			}

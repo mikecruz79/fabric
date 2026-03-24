@@ -18,7 +18,8 @@
     { code: 'de', name: 'German' },
     { code: 'zh', name: 'Chinese' },
     { code: 'ja', name: 'Japanese' },
-    { code: 'it', name: 'Italian' }
+    { code: 'it', name: 'Italian' },
+    { code: 'pt-BR', name: 'Portuguese (Brazil)' }
   ];
 
   let variablesJsonString = '';

@@ -22,6 +22,12 @@
     left: 0;
   }
 
+  .viewport-container > :global(*) {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+  }
+
   /* Ensure the wrapper doesn't introduce scrolling */
   .page-wrapper :global(#page) {
     display: block;
@@ -33,10 +39,4 @@
     flex: none;
     overflow: hidden;
   }
-
-  /* Ensure any nested content doesn't cause scrolling */
-  :global(.viewport-container *) {
-    overflow: hidden;
-  }
 </style>
-
